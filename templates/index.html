@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频转文字工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+        }
+        
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-success {
+            background: #10b981;
+        }
+        
+        .btn-success:hover {
+            background: #059669;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            margin-top: 10px;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+            display: none;
+        }
+        
+        .status.loading {
+            display: block;
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status.success {
+            display: block;
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status.error {
+            display: block;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .download-links {
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .download-links.show {
+            display: block;
+        }
+        
+        .download-links h3 {
+            margin-bottom: 12px;
+            color: #333;
+            font-size: 16px;
+        }
+        
+        .download-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            transition: background 0.3s;
+        }
+        
+        .download-btn:hover {
+            background: #059669;
+        }
+        
+        .preview {
+            margin-top: 20px;
+            padding: 16px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .preview.show {
+            display: block;
+        }
+        
+        .preview h4 {
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .preview p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 10px 14px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+
+        .checkbox-label:hover {
+            background: #e5e5e5;
+        }
+
+        .checkbox-label input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .option-section {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 视频转文字工具</h1>
+        
+        <div class="form-group">
+            <label>视频链接</label>
+            <input type="text" id="url" placeholder="输入YouTube或其他视频链接">
+        </div>
+        
+        <div class="form-group">
+            <label>下载选项</label>
+            <div class="checkbox-group">
+                <label class="checkbox-label">
+                    <input type="radio" name="downloadMode" value="audio" checked>
+                    <span>仅下载音频（更快，不保留视频）</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="radio" name="downloadMode" value="video">
+                    <span>仅下载字幕</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="radio" name="downloadMode" value="video_subtitle">
+                    <span>下载视频+原字幕（如果有）</span>
+                </label>
+            </div>
+        </div>
+        
+        <button class="btn" id="startBtn" onclick="startProcess()">开始处理</button>
+        <button class="btn btn-secondary" id="continueBtn" onclick="resetForm()" style="display:none;">继续下载下一个</button>
+        
+        <div class="status" id="status"></div>
+        
+        <div class="download-links" id="downloadLinks">
+            <h3>下载文件</h3>
+            <a class="download-btn" id="downloadText" href="#" download>📄 下载纯文本</a>
+            <a class="download-btn" id="downloadSrt" href="#" download>📝 下载字幕</a>
+            <a class="download-btn" id="downloadJson" href="#" download>📊 下载JSON</a>
+            <div id="originalSubLinks"></div>
+        </div>
+        
+        <div class="preview" id="preview">
+            <h4>文本预览</h4>
+            <p id="previewText"></p>
+        </div>
+    </div>
+
+    <script>
+        async function startProcess() {
+            const url = document.getElementById('url').value.trim();
+            const downloadMode = document.querySelector('input[name="downloadMode"]:checked').value;
+            const btn = document.getElementById('startBtn');
+            const status = document.getElementById('status');
+            const downloadLinks = document.getElementById('downloadLinks');
+            const preview = document.getElementById('preview');
+
+            if (!url) {
+                showStatus('请输入视频链接', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '处理中...';
+            status.className = 'status loading';
+            
+            const modeTexts = {
+                'audio': '正在下载音频并转录，请稍候...',
+                'video': '正在下载字幕，请稍候...',
+                'video_subtitle': '正在下载视频+字幕并转录，请稍候...'
+            };
+            status.textContent = modeTexts[downloadMode];
+            downloadLinks.classList.remove('show');
+            preview.classList.remove('show');
+
+            try {
+                const response = await fetch('/api/process', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({url, downloadMode})
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    status.className = 'status success';
+                    status.textContent = '✅ 处理完成！';
+                    
+                    const taskId = data.task_id;
+                    
+                    // 根据模式显示不同的下载链接
+                    const downloadText = document.getElementById('downloadText');
+                    const downloadSrt = document.getElementById('downloadSrt');
+                    const downloadJson = document.getElementById('downloadJson');
+                    const preview = document.getElementById('preview');
+                    
+                    if (downloadMode === 'video') {
+                        // 仅字幕模式：只显示字幕下载
+                        downloadText.style.display = 'none';
+                        downloadSrt.style.display = 'none';
+                        downloadJson.style.display = 'none';
+                        preview.classList.remove('show');
+                    } else {
+                        // 其他模式：显示所有下载链接
+                        downloadText.style.display = 'block';
+                        downloadText.href = `/api/download/${taskId}/text`;
+                        downloadSrt.style.display = 'block';
+                        downloadSrt.href = `/api/download/${taskId}/srt`;
+                        downloadJson.style.display = 'block';
+                        downloadJson.href = `/api/download/${taskId}/json`;
+                        
+                        // 预览文本
+                        if (data.text) {
+                            document.getElementById('previewText').textContent = data.text;
+                            preview.classList.add('show');
+                        }
+                    }
+                    
+                    downloadLinks.classList.add('show');
+
+                    // 显示原视频字幕下载链接
+                    const originalSubDiv = document.getElementById('originalSubLinks');
+                    originalSubDiv.innerHTML = '';
+                    if (data.files.original_sub && data.files.original_sub.length > 0) {
+                        let html = '<h4 style="margin: 15px 0 10px; color:#333;">原视频字幕</h4>';
+                        data.files.original_sub.forEach(sub => {
+                            html += `<a class="download-btn" href="/api/download_original/${taskId}/${sub}" download>📥 下载 ${sub}</a>`;
+                        });
+                        originalSubDiv.innerHTML = html;
+                    }
+
+                    btn.textContent = '完成';
+                    btn.classList.add('btn-success');
+                    document.getElementById('continueBtn').style.display = 'block';
+                } else {
+                    status.className = 'status error';
+                    status.textContent = '❌ ' + (data.error || '处理失败');
+                    btn.disabled = false;
+                    btn.textContent = '开始处理';
+                }
+            } catch (e) {
+                status.className = 'status error';
+                status.textContent = '❌ 网络错误';
+                btn.disabled = false;
+                btn.textContent = '开始处理';
+            }
+        }
+
+        function showStatus(msg, type) {
+            const status = document.getElementById('status');
+            status.className = 'status ' + type;
+            status.textContent = msg;
+        }
+
+        function resetForm() {
+            document.getElementById('url').value = '';
+            document.querySelector('input[name="downloadMode"][value="audio"]').checked = true;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('startBtn').textContent = '开始处理';
+            document.getElementById('startBtn').classList.remove('btn-success');
+            document.getElementById('continueBtn').style.display = 'none';
+            document.getElementById('status').textContent = '';
+            document.getElementById('status').className = 'status';
+            document.getElementById('downloadLinks').classList.remove('show');
+            document.getElementById('downloadText').style.display = 'block';
+            document.getElementById('downloadSrt').style.display = 'block';
+            document.getElementById('downloadJson').style.display = 'block';
+            document.getElementById('preview').classList.remove('show');
+        }
+    </script>
+</body>
+</html>
